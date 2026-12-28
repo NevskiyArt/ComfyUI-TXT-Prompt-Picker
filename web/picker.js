@@ -78,6 +78,7 @@ app.registerExtension({
       });
       const status = this.addWidget("text", "Queue status", "Ready", () => {}, { serialize: false });
       status.serialize = false;
+      let originalSeedForRun = null;
       let running = false;
       let stopRequested = false;
       this.addWidget("button", "▶ Generate All Prompts", "▶ Generate All Prompts", async () => {
@@ -106,6 +107,7 @@ app.registerExtension({
           }
           const count = last - first + 1;
           const originalSeed = Number(seedWidget.value) || 0;
+          originalSeedForRun = originalSeed;
           const start = selected ? first - 1 : originalSeed;
           for (let i = 0; i < count; i++) {
             if (stopRequested) break;
@@ -134,9 +136,10 @@ app.registerExtension({
           window.alert(`TXT Prompt Picker: ${err.message}`);
         } finally {
           // A selected range is independent of the legacy seed cursor.
-          if (rangeMode.value === "Selected range") {
-            seedWidget.value = Number(rangeStart.value) - 1;
+          if (rangeMode.value === "Selected range" && originalSeedForRun !== null) {
+            seedWidget.value = originalSeedForRun;
           }
+          originalSeedForRun = null;
           running = false;
           node.setDirtyCanvas(true, true);
         }
