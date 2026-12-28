@@ -66,6 +66,16 @@ app.registerExtension({
         }, { once: true });
         picker.click();
       });
+      // Range numbers are 1-based and inclusive; 0 means the final prompt for the end field.
+      const rangeMode = this.addWidget("combo", "Generation mode", "All prompts", () => {}, {
+        values: ["All prompts", "Selected range"],
+      });
+      const rangeStart = this.addWidget("number", "Start prompt", 1, () => {}, {
+        min: 1, max: 10000000, step: 1, precision: 0,
+      });
+      const rangeEnd = this.addWidget("number", "End prompt", 100, () => {}, {
+        min: 1, max: 10000000, step: 1, precision: 0,
+      });
       const status = this.addWidget("text", "Queue status", "Ready", () => {}, { serialize: false });
       status.serialize = false;
       let running = false;
@@ -85,13 +95,22 @@ app.registerExtension({
           if (!infoResponse.ok) throw new Error(info.error || "Could not read TXT file");
           const total = info.count;
           if (!total) throw new Error("No prompts in TXT");
-          // This queues exactly one job per prompt, from the current seed onward.
-          // Each queued workflow receives its own seed value (not the same snapshot).
-          const start = Number(seedWidget.value) || 0;
-          for (let i = 0; i < total; i++) {
+          // All prompts keeps the legacy seed-offset behavior.
+          // Selected range uses absolute, inclusive 1-based prompt numbers.
+          const selected = rangeMode.value === "Selected range";
+          const first = selected ? Number(rangeStart.value) : 1;
+          const last = selected ? Number(rangeEnd.value) : total;
+          if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) ||
+              first < 1 || last < first || last > total) {
+            throw new Error(`Invalid range ${first}–${last}. Choose prompt numbers between 1 and ${total}, with Start <= End.`);
+          }
+          const count = last - first + 1;
+          const originalSeed = Number(seedWidget.value) || 0;
+          const start = selected ? first - 1 : originalSeed;
+          for (let i = 0; i < count; i++) {
             if (stopRequested) break;
             seedWidget.value = start + i;
-            status.value = `Queuing ${i + 1}/${total}`;
+            status.value = `Queuing ${i + 1}/${count} (prompt ${selected ? first + i : (start + i) % total + 1}/${total})`;
             node.setDirtyCanvas(true, true);
             await app.queuePrompt(0, 1);
             if (stopRequested) {
@@ -107,13 +126,17 @@ app.registerExtension({
           if (stopRequested) {
             status.value = "Stopped. No further prompts will be queued.";
           } else {
-            seedWidget.value = start + total;
-            status.value = `Queued ${total} jobs. ComfyUI will process them in order.`;
+            seedWidget.value = selected ? originalSeed : start + count;
+            status.value = `Queued ${count} jobs. ComfyUI will process them in order.`;
           }
         } catch (err) {
           status.value = `Error: ${err.message}`;
           window.alert(`TXT Prompt Picker: ${err.message}`);
         } finally {
+          // A selected range is independent of the legacy seed cursor.
+          if (rangeMode.value === "Selected range") {
+            seedWidget.value = Number(rangeStart.value) - 1;
+          }
           running = false;
           node.setDirtyCanvas(true, true);
         }
