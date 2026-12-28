@@ -50,7 +50,7 @@ class TxtPromptPicker:
     RETURN_NAMES = ("prompt", "index (1-based)", "total")
     FUNCTION = "next_prompt"
     CATEGORY = "TXT Prompts"
-    DESCRIPTION = "Choose a TXT file and click Generate All Prompts to queue each prompt."
+    DESCRIPTION = "Choose a TXT file and click Generate Prompts to queue all prompts or a selected range."
 
     @classmethod
     def IS_CHANGED(cls, filename, split_mode, seed):
