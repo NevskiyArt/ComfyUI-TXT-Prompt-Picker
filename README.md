@@ -1,6 +1,6 @@
 # TXT Prompt Picker for ComfyUI
 
-**By NevskiyArt** · Version **1.3.0** · [Read the Russian guide](README_RU.md)
+**By NevskiyArt** · Version **1.4.0** · [Read the Russian guide](README_RU.md)
 
 A lightweight custom node that lets you select a local `.txt` file using a file-picker button and queue **all prompts for sequential image generation** in ComfyUI. No manual path entry, no extra Python packages.
 
@@ -8,6 +8,7 @@ A lightweight custom node that lets you select a local `.txt` file using a file-
 
 - Select a TXT file from any folder using the file chooser in ComfyUI.
 - Queue the whole prompt list with one click (one ComfyUI job per prompt).
+- **New in v1.4:** Choose **All prompts** or **Selected range** and enter inclusive, 1-based Start/End prompt numbers (e.g. 201–300 of 500). Invalid ranges are rejected before any jobs are queued.
 - Stop the entire run with **⏹ Stop Entire Series**. This interrupts the current generation and clears the shared pending ComfyUI queue (including pending jobs from other workflows).
 - Choose how prompts are separated: one nonempty line, blank lines, or `---` on its own line.
 - Start from a specified zero-based `seed` index; prompts wrap around at the end.
@@ -45,7 +46,7 @@ Once a version is **published and available** in [Comfy Registry](https://regist
 1. Connect the node's `prompt` output to a string prompt input of your image-generation workflow.
 2. Click the **folder / choose TXT** button; select any local `.txt` file.
 3. Choose a splitting method using the dropdown: **one line**, **blank line**, or **triple-dash divider**.
-4. Set `seed` to `0` if you want to start at the first prompt.
+4. Choose **All prompts** (legacy behavior, starting from the zero-based `seed` index) or **Selected range** (enter **Start prompt** and **End prompt**, inclusive, 1-based). Example: 201 to 300 queues exactly 100 prompts. A range outside the TXT file's prompt count is rejected before queueing.
 5. Click the **generate entire TXT** button. The extension adds one job for each prompt to ComfyUI's queue.
 6. Let ComfyUI process the jobs. To generate multiple images for a single prompt, configure that in the underlying workflow.
 
